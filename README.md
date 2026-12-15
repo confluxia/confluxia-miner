@@ -1,0 +1,44 @@
+# Confluxia miner
+
+Python 3.11+ CLI for the five V3 pools on Bittensor EVM testnet, chain 945. The CLI uses the Bittensor SDK's native wallet and encrypted EVM keystore. Node.js 18+ runs the bundled local proof helper. Use a supported Node LTS release. No npm install is needed to run it.
+
+## Install
+
+From the miner directory, with Python and Node on PATH:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+confluxia --help
+```
+
+For a prebuilt wheel, use `python -m pip install confluxia_miner-0.1.1-py3-none-any.whl` in the same environment. The wheel includes the circuit, public proving key and helper.
+
+## Wallet setup
+
+By default the CLI uses wallet `miner`, hotkey `default`, and the separately encrypted EVM key `default` under `~/.bittensor/wallets`. Select other keys with `--wallet`, `--hotkey`, `--evm-key`, and `--wallet-path` as applicable. Existing miners can use their own sr25519 hotkey. No coldkey is needed by these commands.
+
+Check existing EVM keys with `btcli evm key list --wallet miner`. Only if needed, create a new hotkey with `btcli wallet new-hotkey -w miner -H default` and an EVM key with `btcli evm key new --wallet miner --name default`. Back up keys securely. Fund the EVM address with **testnet** TAO for the deposit plus gas. The withdrawal signer also needs gas. See [Bittensor wallets](https://www.bittensor.com/docs/concepts/wallets) and [Bittensor EVM](https://www.bittensor.com/docs/guides/evm).
+
+## Commands
+
+```sh
+confluxia link --wallet miner --hotkey default --evm 0xYOUR_ADDRESS
+confluxia deposit --pool 0.1 --out prove.txt
+confluxia withdraw --pool 0.1 --note prove.txt
+confluxia leaderboard
+confluxia status --wallet miner --hotkey default
+```
+
+- Link needs both signatures. The CLI finds the matching encrypted EVM key by public address in the selected wallet. This is an application link and does not change native chain address mappings. Linking a non-default EVM key does not change transaction defaults. Select that key with `--evm-key NAME` for transactions.
+- Pools are 0.1, 1, 10, 100, and 1000 TAO. The CLI confirms the chain and pool denomination and prompts before sending. Use `--yes` for unattended confirmation only if intended.
+- Deposit creates a new file with mode 0600 before broadcast, never overwriting an existing file. Without `--out` it prints a randomized filename in the working directory. Anyone with the note can withdraw. Keep it private and backed up. A note file alone does not establish a successful deposit. Check the transaction hash if submission is interrupted before retrying.
+- Wait for finalization and indexing before withdrawal. The CLI accepts the same V3 notes as the web app. Use a file or omit `--note` for a hidden prompt. A literal note in arguments can be exposed in shell history and process listings. The helper computes the commitment, tree path and proof locally. It checks the root before proving. Withdrawals default to the signing EVM address. Use `--recipient 0x...` to select another recipient. Protocol fees may apply. The CLI never sends a note to the API.
+- Leaderboard ranks linked miners with volume in the last 24 hours. Use `--limit 50` for more rows. The public leaderboard shows full SS58 hotkeys and aggregate volume without requiring a wallet. Update to CLI 0.1.1 for the hotkey field. Status lists the authenticated miner's linked addresses and gross deposit plus withdrawal volumes.
+
+## Development
+
+Run `python -m unittest discover -s tests -v` for the offline tests. `PYTHONPATH=. python tests/verify_proof.py` builds an artificial tree and checks a synthetic proof with a read-only testnet verifier call. No transaction is submitted.
+
+To regenerate the packaged proof helper, install the sibling frontend's locked dependencies with Yarn 4 and its supported Node version, then run `node build-prover.mjs ../frontend` here. The script checks the frontend's ceremony manifest and reuses the patched snarkjs and websnark libraries. Rebuild the wheel with `python -m pip wheel --no-deps . -w dist`.
