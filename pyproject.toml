@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "confluxia-miner"
-version = "0.1.1"
+version = "0.1.2"
 description = "Confluxia miner CLI for Bittensor EVM testnet"
 readme = "README.md"
 requires-python = ">=3.11"

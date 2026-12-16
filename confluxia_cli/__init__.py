@@ -13,20 +13,25 @@ from .api import CHAIN, NETUID, NETWORK, Error, api, authenticate
 from .pools import MANAGER, POOLS, tao, transact
 
 
+RELAYER_COMMANDS = ("collateral", "stake", "request-exit", "exit", "redeem", "relay")
+
+
 def name(value):
     if not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", value):
         raise argparse.ArgumentTypeError("Use a wallet or key name, not a path.")
     return value
 
 
-def gas_limit(value):
-    try:
-        amount = Decimal(value)
-    except InvalidOperation:
-        amount = Decimal(0)
-    if not 0 < amount <= 1:
-        raise argparse.ArgumentTypeError("use a TAO amount above 0 and up to 1")
-    return amount
+def tao_amount(maximum):
+    def parse(value):
+        try:
+            amount = Decimal(value)
+        except InvalidOperation:
+            amount = Decimal(0)
+        if not 0 < amount <= maximum:
+            raise argparse.ArgumentTypeError(f"use a TAO amount above 0 and up to {maximum}")
+        return amount
+    return parse
 
 
 def parser():
@@ -37,6 +42,7 @@ def parser():
         ("stake", f"Approve and stake existing SN{NETUID} alpha"),
         ("request-exit", "Start the current full exit timelock"),
         ("exit", "Release unlocked alpha"),
+        ("redeem", "Exchange an unlocked position for its TAO after the subnet was dissolved"),
         ("relay", "Poll for and broadcast one miner job"),
         ("deposit", "Deposit test TAO and save a private note"),
         ("withdraw", "Prove and withdraw with a private note"),
@@ -50,7 +56,7 @@ def parser():
             continue
         cmd.add_argument("--wallet", type=name, default="miner", help="Bittensor wallet (miner)")
         cmd.add_argument("--wallet-path", default="~/.bittensor/wallets", help="Wallet directory")
-        if action in ("collateral", "stake", "request-exit", "exit", "relay"):
+        if action in RELAYER_COMMANDS:
             cmd.add_argument("--manager", default=MANAGER, help="RelayerManager address (default: %(default)s)")
             if action == "collateral":
                 cmd.add_argument("--evm", required=True, help="Public operator address")
@@ -59,9 +65,15 @@ def parser():
         if action == "stake":
             cmd.add_argument("--alpha-rao", type=int, required=True)
             cmd.add_argument("--min-shares", type=int, required=True)
+        if action == "exit":
+            cmd.add_argument("--min-alpha-rao", type=int,
+                             help="Also exit if alpha was lost, for at least this much. Burns the whole position")
+        if action == "redeem":
+            cmd.add_argument("--min-tao", type=tao_amount(21_000_000), required=True,
+                             help="Fail below this amount. `confluxia collateral` shows what can be redeemed")
         if action == "relay":
             cmd.add_argument("--loop", action="store_true")
-            cmd.add_argument("--max-gas-tao", type=gas_limit, default="0.01",
+            cmd.add_argument("--max-gas-tao", type=tao_amount(1), default="0.01",
                              help="Skip a relay if its estimated gas costs more than this (default: %(default)s)")
         if action in ("link", "status", "relay"):
             cmd.add_argument("--hotkey", type=name, default="default")
@@ -115,7 +127,7 @@ def run(args):
         return
 
     args.wallet_path = str(Path(args.wallet_path).expanduser())
-    if args.command in ("collateral", "stake", "request-exit", "exit", "relay"):
+    if args.command in RELAYER_COMMANDS:
         from .relay import execute
         return execute(args, None if args.command == "collateral" else account_for(args))
     if args.command in ("deposit", "withdraw"):

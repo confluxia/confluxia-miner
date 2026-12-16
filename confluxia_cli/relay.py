@@ -67,6 +67,14 @@ def execute(args, account):
         print(f'Approve {args.alpha_rao} alpha rao for {manager}')
         send('0x'+'805'.zfill(40), calldata('approve(address,uint256,uint256)', manager, NETUID, args.alpha_rao))
         send(manager, calldata('stake(uint64,uint256)', args.alpha_rao, args.min_shares))
+    elif args.command == 'exit' and args.min_alpha_rao is not None:
+        if not 0 < args.min_alpha_rao < 2**64:
+            raise Error('Check the minimum amount of raw alpha.')
+        print('This burns the whole position. If the validator hotkey was only swapped, wait for followDelegateSwap instead.')
+        send(manager, calldata('exitWithMinimum(uint256)', args.min_alpha_rao))
+    elif args.command == 'redeem':
+        print('This burns the whole position, including its claim on any alpha.')
+        send(manager, calldata('redeemTao(uint256)', int(args.min_tao * 10**18)))
     elif args.command != 'relay':
         send(manager, calldata('exit()' if args.command == 'exit' else 'requestExit()'))
     else:
@@ -99,4 +107,8 @@ def collateral(rpc, manager, operator):
     print('New exit delay in seconds', read(manager, 'exitDelay()'))
     print('Exit timestamp', read(manager, 'unlockAt(address)', operator))
     print('Frozen', bool(read(manager, 'frozen(address)', operator)))
+    claimable = read(manager, 'claimableTao(address)', operator)
+    print('Redeemable after a dissolution', tao(claimable - claimable % 10**9), 'TAO')
+    if read(manager, 'windingDown()'):
+        print('Staking is closed for good. Request an exit, then use `confluxia redeem`.')
     print('Gross capacity', tao(read(manager, 'capacity(address)', operator)), 'TAO before reservations')

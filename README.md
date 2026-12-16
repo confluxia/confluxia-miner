@@ -13,7 +13,7 @@ python -m pip install .
 confluxia --help
 ```
 
-For a prebuilt wheel, use `python -m pip install confluxia_miner-0.1.1-py3-none-any.whl` in the same environment. The wheel includes the circuit, public proving key and helper.
+For a prebuilt wheel, use `python -m pip install confluxia_miner-0.1.2-py3-none-any.whl` in the same environment. The wheel includes the circuit, public proving key and helper.
 
 ## Wallet setup
 
@@ -36,6 +36,16 @@ confluxia status --wallet miner --hotkey default
 - Deposit creates a new file with mode 0600 before broadcast, never overwriting an existing file. Without `--out` it prints a randomized filename in the working directory. Anyone with the note can withdraw. Keep it private and backed up. A note file alone does not establish a successful deposit. Check the transaction hash if submission is interrupted before retrying.
 - Wait for finalization and indexing before withdrawal. The CLI accepts the same V3 notes as the web app. Use a file or omit `--note` for a hidden prompt. A literal note in arguments can be exposed in shell history and process listings. The helper computes the commitment, tree path and proof locally. It checks the root before proving. Withdrawals default to the signing EVM address. Use `--recipient 0x...` to select another recipient. Protocol fees may apply. The CLI never sends a note to the API.
 - Leaderboard ranks linked miners with volume in the last 24 hours. Use `--limit 50` for more rows. The public leaderboard shows full SS58 hotkeys and aggregate volume without requiring a wallet. Update to CLI 0.1.1 for the hotkey field. Status lists the authenticated miner's linked addresses and gross deposit plus withdrawal volumes.
+
+## Relayer positions
+
+See the [relay guide](../docs/relay-testnet.md) for staking. `confluxia request-exit` starts the exit delay. Run it again if an admin shortened the delay. After the delay, leave in one of these ways. Each burns the whole position.
+
+- `confluxia exit` returns the alpha. It fails while alpha is missing, so nothing is lost by trying.
+- `confluxia redeem --min-tao AMOUNT` pays the position's TAO after the subnet was dissolved. `confluxia collateral --evm 0xYOUR_ADDRESS` shows the amount.
+- `confluxia exit --min-alpha-rao AMOUNT` accepts less alpha after a real loss. Do not use it after a hotkey swap: wait until the manager follows the swap, then use a plain `exit`.
+
+CLI 0.1.2 is required for the manager and pools deployed on 16 December 2026.
 
 ## Rewards
 
