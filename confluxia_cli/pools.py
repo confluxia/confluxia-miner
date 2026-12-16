@@ -9,15 +9,16 @@ from bittensor import evm
 from eth_abi import encode
 from eth_utils import keccak, to_checksum_address
 
-from .api import CHAIN, ORIGIN, Error, api
+from .api import CHAIN, NETWORK, ORIGIN, Error, api
 
 POOLS = {
-    "0.1": "0xd65CF68D25d5885c74a016AB12EB3c1956437D7D",
-    "1": "0xA71E2F77e5Cd3229ed07F35e518De93D1Cd81A3f",
-    "10": "0x5E7cbEd4A0e2f7Da079ae0212B934bfBa803E24D",
-    "100": "0x50933430A73DbEE7E0614f06E0B634ad43a18347",
-    "1000": "0x34f6cf7390e4220f7C47D344bcd9E1351f92902A",
+    "0.1": "0x9501baBF24d4c0e19DFCE99ebA08E97849801cd1",
+    "1": "0x9Be14778CCe7F8724F00e4614e8E9bc40c2dDB77",
+    "10": "0x5A6Ef258eC538E034884E8C958A276505d3d87B9",
+    "100": "0x63F197E70d9DEa6ddfDfbd005474E0be66E5C9Be",
+    "1000": "0xCEFA3F5273F40ce58DF8ED5c7250eCe5EBe2f434",
 }
+MANAGER = "0xbD723D7CFa606375819723d8F74DA359B0d58Abf"
 ZERO = "0x" + "00" * 20
 
 
@@ -66,9 +67,9 @@ def read_note(value, address):
         path = Path(value.removeprefix("@")).expanduser()
         if path.is_file():
             value = path.read_text().strip()
-    match = re.fullmatch(r"confluxia-v2:945:(0x[0-9a-f]{40}):0x([0-9a-f]{124})", value.strip(), re.I)
+    match = re.fullmatch(rf"confluxia-v2:{CHAIN}:(0x[0-9a-f]{{40}}):0x([0-9a-f]{{124}})", value.strip(), re.I)
     if not match or match[1].lower() != address.lower():
-        raise Error("Expected a V3 testnet note matching --pool, or an existing note file.")
+        raise Error("Expected a V3 note for this network matching --pool, or an existing note file.")
     return bytes.fromhex(match[2])
 
 
@@ -92,7 +93,7 @@ def leaves(address, count):
 def transact(args, account):
     rpc = evm.EvmRpc(ORIGIN + "/rpc")
     if rpc.chain_id() != CHAIN:
-        raise Error("Unexpected network. Expected Bittensor testnet 945.")
+        raise Error(f"Unexpected network. Expected Bittensor chain {CHAIN}.")
     address = POOLS[args.pool]
     block = hex(rpc.block_number())
 
@@ -131,7 +132,7 @@ def transact(args, account):
                                       value_wei=value if deposit else 0, data=data)
     if preview.chain_id != CHAIN:
         raise Error("Unexpected chain ID.")
-    print(f"Bittensor EVM testnet · {args.command} {args.pool} TAO · signer {account.address}")
+    print(f"Bittensor EVM {NETWORK} · {args.command} {args.pool} TAO · signer {account.address}")
     print(f"Estimated gas cost: {tao(preview.gas * preview.gas_price_wei)} TAO")
     if not args.yes and input("Submit transaction? [y/N] ").strip().lower() not in ("y", "yes"):
         raise Error("Cancelled.")

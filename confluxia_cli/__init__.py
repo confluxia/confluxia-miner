@@ -3,13 +3,14 @@ import argparse
 import getpass
 import re
 import sys
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import bittensor as bt
 from eth_utils import is_address
 
-from .api import CHAIN, Error, api, authenticate
-from .pools import POOLS, tao, transact
+from .api import CHAIN, NETUID, NETWORK, Error, api, authenticate
+from .pools import MANAGER, POOLS, tao, transact
 
 
 def name(value):
@@ -18,10 +19,25 @@ def name(value):
     return value
 
 
+def gas_limit(value):
+    try:
+        amount = Decimal(value)
+    except InvalidOperation:
+        amount = Decimal(0)
+    if not 0 < amount <= 1:
+        raise argparse.ArgumentTypeError("use a TAO amount above 0 and up to 1")
+    return amount
+
+
 def parser():
-    cli = argparse.ArgumentParser(prog="confluxia", description="Confluxia · Bittensor testnet (945)")
+    cli = argparse.ArgumentParser(prog="confluxia", description=f"Confluxia · Bittensor {NETWORK} ({CHAIN})")
     sub = cli.add_subparsers(dest="command", required=True)
     for action, description in (
+        ("collateral", f"Check SN{NETUID} prices, stake and capacity"),
+        ("stake", f"Approve and stake existing SN{NETUID} alpha"),
+        ("request-exit", "Start the current full exit timelock"),
+        ("exit", "Release unlocked alpha"),
+        ("relay", "Poll for and broadcast one miner job"),
         ("deposit", "Deposit test TAO and save a private note"),
         ("withdraw", "Prove and withdraw with a private note"),
         ("link", "Link an EVM address to a miner hotkey"),
@@ -34,9 +50,22 @@ def parser():
             continue
         cmd.add_argument("--wallet", type=name, default="miner", help="Bittensor wallet (miner)")
         cmd.add_argument("--wallet-path", default="~/.bittensor/wallets", help="Wallet directory")
-        if action in ("link", "status"):
+        if action in ("collateral", "stake", "request-exit", "exit", "relay"):
+            cmd.add_argument("--manager", default=MANAGER, help="RelayerManager address (default: %(default)s)")
+            if action == "collateral":
+                cmd.add_argument("--evm", required=True, help="Public operator address")
+            else:
+                cmd.add_argument("--yes", "-y", action="store_true")
+        if action == "stake":
+            cmd.add_argument("--alpha-rao", type=int, required=True)
+            cmd.add_argument("--min-shares", type=int, required=True)
+        if action == "relay":
+            cmd.add_argument("--loop", action="store_true")
+            cmd.add_argument("--max-gas-tao", type=gas_limit, default="0.01",
+                             help="Skip a relay if its estimated gas costs more than this (default: %(default)s)")
+        if action in ("link", "status", "relay"):
             cmd.add_argument("--hotkey", type=name, default="default")
-        if action != "status":
+        if action not in ("status", "collateral"):
             cmd.add_argument("--evm-key", type=name, help="Bittensor EVM key name (default for transactions)")
         if action == "link":
             cmd.add_argument("--evm", required=True, help="Public EVM address to link")
@@ -86,6 +115,9 @@ def run(args):
         return
 
     args.wallet_path = str(Path(args.wallet_path).expanduser())
+    if args.command in ("collateral", "stake", "request-exit", "exit", "relay"):
+        from .relay import execute
+        return execute(args, None if args.command == "collateral" else account_for(args))
     if args.command in ("deposit", "withdraw"):
         if args.command == "withdraw" and not args.note:
             if not sys.stdin.isatty():

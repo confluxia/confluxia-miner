@@ -37,8 +37,23 @@ confluxia status --wallet miner --hotkey default
 - Wait for finalization and indexing before withdrawal. The CLI accepts the same V3 notes as the web app. Use a file or omit `--note` for a hidden prompt. A literal note in arguments can be exposed in shell history and process listings. The helper computes the commitment, tree path and proof locally. It checks the root before proving. Withdrawals default to the signing EVM address. Use `--recipient 0x...` to select another recipient. Protocol fees may apply. The CLI never sends a note to the API.
 - Leaderboard ranks linked miners with volume in the last 24 hours. Use `--limit 50` for more rows. The public leaderboard shows full SS58 hotkeys and aggregate volume without requiring a wallet. Update to CLI 0.1.1 for the hotkey field. Status lists the authenticated miner's linked addresses and gross deposit plus withdrawal volumes.
 
+## Rewards
+
+Validators pay miners through weights. Miners are owed, for the last 24 hours:
+
+- 120% of the protocol fees and gas that their linked wallets paid on pool deposits and withdrawals.
+- 120% of the gas of their finalized relays, multiplied by `min(1, stake / 100 TAO)`.
+
+The API divides that by the subnet's miner emission. The rest goes to the subnet owner's UID, where Bittensor burns or recycles it. If emission is too small, every miner receives the same fraction. The backend sets the percentages and the stake limit.
+
+The on-chain relay fee is often lower than the gas, especially for small pools. `confluxia relay` sends the transaction anyway and skips relays above `--max-gas-tao` (default 0.01). Relay rewards depend on stake and on validators setting weights, so they are not guaranteed.
+
 ## Development
 
 Run `python -m unittest discover -s tests -v` for the offline tests. `PYTHONPATH=. python tests/verify_proof.py` builds an artificial tree and checks a synthetic proof with a read-only testnet verifier call. No transaction is submitted.
 
 To regenerate the packaged proof helper, install the sibling frontend's locked dependencies with Yarn 4 and its supported Node version, then run `node build-prover.mjs ../frontend` here. The script checks the frontend's ceremony manifest and reuses the patched snarkjs and websnark libraries. Rebuild the wheel with `python -m pip wheel --no-deps . -w dist`.
+
+## Network settings
+
+Set `CONFLUXIA_CHAIN_ID` and `CONFLUXIA_NETUID` in the environment or in `.env` in the directory where you run `confluxia`. They default to `945` and `727`. Chain `964` selects Bittensor mainnet. The API origin and pool addresses in the package must be updated for mainnet before it can be used there.

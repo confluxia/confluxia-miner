@@ -6,3 +6,4 @@ build/
 *.txt
 !requirements.txt
 *.note
+.env

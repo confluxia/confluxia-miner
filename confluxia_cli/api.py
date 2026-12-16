@@ -1,6 +1,8 @@
 import json
+import os
 import time
 from datetime import datetime
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import UUID
@@ -8,7 +10,29 @@ from uuid import UUID
 from eth_account.messages import encode_defunct
 
 ORIGIN = "https://app.confluxia.io"
-CHAIN = 945
+NETWORKS = {945: "test", 964: "finney"}
+
+
+def setting(name, default, maximum):
+    """Read NAME from the environment, then from .env in the current directory."""
+    value = os.environ.get(name, "").strip()
+    if not value and Path(".env").is_file():
+        for line in Path(".env").read_text().splitlines():
+            key, _, found = line.partition("=")
+            if key.strip() == name:
+                value = found.split("#")[0].strip()
+    if not value:
+        return default
+    if not value.isascii() or not value.isdigit() or not 0 < int(value) <= maximum:
+        raise SystemExit(f"Error: {name} must be a whole number from 1 to {maximum}.")
+    return int(value)
+
+
+CHAIN = setting("CONFLUXIA_CHAIN_ID", 945, 2**63 - 1)
+NETUID = setting("CONFLUXIA_NETUID", 727, 2**16 - 1)
+if CHAIN not in NETWORKS:
+    raise SystemExit("Error: CONFLUXIA_CHAIN_ID must be 945 (testnet) or 964 (mainnet).")
+NETWORK = NETWORKS[CHAIN]
 
 
 class Error(Exception):
@@ -23,13 +47,13 @@ def api(path, body=None):
         with urlopen(request, timeout=30) as response:
             return json.load(response)
     except HTTPError as exc:
-        if exc.code == 409:
+        if exc.code == 409 and path == "miner/addresses":
             raise Error("That EVM address is already linked to another hotkey.") from None
         raise Error(f"API request failed (HTTP {exc.code}).") from None
 
 
-def authenticate(key, account=None):
-    purpose = "attach_address" if account else "list_addresses"
+def authenticate(key, account=None, *, action=None):
+    purpose = action or ("attach_address" if account else "list_addresses")
     address = account.address.lower() if account else None
     body = {"hotkey": key.ss58_address, "purpose": purpose}
     if account:
@@ -52,5 +76,5 @@ def authenticate(key, account=None):
     if account:
         signed = account.sign_message(encode_defunct(primitive=message))
         proof["evm_signature"] = "0x" + bytes(signed.signature).hex()
-        return api("miner/addresses", proof)
+        return api("relay/poll" if action == "relay_poll" else "miner/addresses", proof)
     return api("miner/addresses/query", proof)

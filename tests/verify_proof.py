@@ -13,7 +13,7 @@ assert len(proof) == 256
 rpc = evm.EvmRpc(ORIGIN + '/rpc')
 assert rpc.chain_id() == 945
 inputs = [root, int(result['nullifierHash']), int(recipient, 16), 0, 0, 0]
-tx = dict(to='0x2d82106456049E8Bb3798E44547C423304998d00',
+tx = dict(to='0x9914C2a2f9d4Bd9849EEA43E0988f489b90dC8F2',
           data=calldata('verifyProof(bytes,uint256[6])', proof, inputs))
 assert int(rpc.eth_call(tx), 16) == 1
 print('Synthetic proof accepted by testnet verifier')
