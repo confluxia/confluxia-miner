@@ -73,8 +73,6 @@ def api(path, body=None):
             raise Error("That EVM address is already linked to another hotkey.") from None
         if exc.code == 403 and path == "auth/challenge":
             raise Error("Not allowed.") from None
-        if exc.code == 403 and path == "relay/poll":
-            raise Error("Not allowed to relay. Run `confluxia enable-relayer`, and link this EVM address first.") from None
         raise Error(f"API request failed (HTTP {exc.code}).") from None
 
 
@@ -124,7 +122,7 @@ def authenticate(key, account=None, *, action=None, evm_address=None):
             proof["evm_signature"] = "0x" + bytes(signed.signature).hex()
         else:
             proof["evm_signature"] = manual_evm_signature(message, address)
-        return api("relay/poll" if action == "relay_poll" else "miner/addresses", proof)
+        return api("miner/addresses", proof)
     if action in ("enable_relayer", "disable_relayer"):
         return api("miner/relayer/" + action.split("_")[0], proof)
     return api("miner/addresses/query", proof)

@@ -31,7 +31,7 @@ class TestSettings(unittest.TestCase):
 
 class TestKeyNames(unittest.TestCase):
     def parse(self, dotenv="", **env):
-        code = ("from confluxia_cli import parser; a = parser().parse_args(['relay']); "
+        code = ("from confluxia_cli import parser; a = parser().parse_args(['link', '--evm', '0x1']); "
                 "print(a.wallet, a.hotkey)")
         with tempfile.TemporaryDirectory() as cwd:
             Path(cwd, ".env").write_text(dotenv)

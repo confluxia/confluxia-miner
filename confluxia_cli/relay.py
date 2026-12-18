@@ -1,46 +1,12 @@
-"""Relayer commands."""
-import time
-
+"""Relayer stake commands. The confluxia-relayer package runs the relayer itself."""
 import bittensor as bt
-from eth_abi import decode
-from eth_account.messages import encode_defunct
-from eth_utils import keccak, to_checksum_address
+from eth_utils import to_checksum_address
 
-from .api import CHAIN, NETUID, ORIGIN, Error, api, authenticate
-from .pools import POOLS, calldata, tao
-from .wallets import open_hotkey
-
-WITHDRAW = 'withdraw(bytes,bytes32,bytes32,address,address,uint256,uint256)'
-
-
-def validate(job, manager, operator):
-    pools = {addr.lower(): 10**17 * 10**i for i, addr in enumerate(POOLS.values())}
-    if (job['manager'] != manager.lower() or job['pool'] not in pools
-            or int(job['fee']) != pools[job['pool']] * 5 // 10000
-            or not time.time() + 10 < job['deadline'] <= time.time() + 125):
-        raise Error('Invalid assignment.')
-    fields = ('Confluxia relay v1', str(CHAIN), job['manager'], job['id'], job['pool'],
-              job['nullifier'], job['recipient'], operator.lower(), job['fee'],
-              str(job['deadline']), job['digest'])
-    if any('|' in x for x in fields):
-        raise Error('Invalid assignment field.')
-    return encode_defunct(text='|'.join(fields))
-
-
-def verify(job, operator, data):
-    raw = bytes.fromhex(data[2:])
-    if keccak(raw).hex() != job['digest']:
-        raise Error('Proof digest mismatch.')
-    proof, root, n, recipient, relayer, fee, refund = decode(WITHDRAW[9:-1].split(','), raw[4:])
-    expected = calldata(WITHDRAW, proof, root, bytes.fromhex(job['nullifier'][2:]),
-                        job['recipient'], operator, int(job['fee']), 0)
-    if expected != data or len(proof) != 256 or job['deadline'] <= time.time():
-        raise Error('Unexpected or expired withdrawal.')
+from .api import CHAIN, NETUID, ORIGIN, Error
+from .pools import calldata, tao
 
 
 def execute(args, account):
-    if args.command == 'relay':
-        hotkey = open_hotkey(args)
     manager = to_checksum_address(args.manager)
     rpc = bt.evm.EvmRpc(ORIGIN + '/rpc')
     if rpc.chain_id() != CHAIN or int(rpc.call('eth_call', [
@@ -76,27 +42,8 @@ def execute(args, account):
     elif args.command == 'redeem':
         print('This burns the whole position, including its claim on any alpha.')
         send(manager, calldata('redeemTao(uint256)', int(args.min_tao * 10**18)))
-    elif args.command != 'relay':
-        send(manager, calldata('exit()' if args.command == 'exit' else 'requestExit()'))
     else:
-        while True:
-            if not api('relay').get('open', True):
-                if not args.loop:
-                    raise Error('Relaying is switched off by the admin.')
-                print('Relaying is switched off by the admin. Waiting.', flush=True)
-                time.sleep(30)
-                continue
-            job = authenticate(hotkey, account, action='relay_poll')
-            if job:
-                signed = account.sign_message(validate(job, manager, account.address))
-                data = api('relay/accept', dict(id=job['id'], recipient=job['recipient'],
-                           signature='0x'+bytes(signed.signature).hex()))['calldata']
-                verify(job, account.address, data)
-                print(f"Relay fee {tao(job['fee'])} TAO. Subnet rewards reimburse gas in proportion to your stake.")
-                send(to_checksum_address(job['pool']), data, int(args.max_gas_tao * 10**18))
-            if not args.loop:
-                return
-            time.sleep(5)
+        send(manager, calldata('exit()' if args.command == 'exit' else 'requestExit()'))
 
 
 def collateral(rpc, manager, operator):

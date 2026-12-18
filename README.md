@@ -40,7 +40,7 @@ confluxia status --wallet miner --hotkey default
 
 ## Relayer positions
 
-Miners earn traffic rewards by default. Relaying is a separate opt-in for the whole hotkey, and applies to every linked address. Run `confluxia enable-relayer --wallet miner --hotkey default` before `confluxia relay`, and `confluxia disable-relayer` to stop new assignments. The admin can switch relaying off for all miners from the web app's Admin page. `confluxia relay --loop` then waits and resumes by itself. Link as many EVM addresses as you like with `confluxia link`. The gas and fees of all of them count toward the hotkey's weight.
+Miners earn traffic rewards by default. Relaying is a separate opt-in for the whole hotkey: run `confluxia enable-relayer`, stake, then run the [relayer](../relayer/README.md). Miners are only assigned withdrawals while the admin has relaying in public mode. `confluxia disable-relayer` stops new assignments. Link as many EVM addresses as you like with `confluxia link`. The gas and fees of all of them count toward the hotkey's weight.
 
 See the [relay guide](../docs/relay-testnet.md) for staking. `confluxia request-exit` starts the exit delay. Run it again if an admin shortened the delay. After the delay, leave in one of these ways. Each burns the whole position.
 
@@ -52,15 +52,19 @@ CLI 0.1.2 is required for the manager and pools deployed on 16 December 2026.
 
 ## Rewards
 
-Validators pay miners through weights, once per epoch (360 blocks on SN727). For that epoch a miner is owed:
+Validators pay miners through weights, once per epoch (360 blocks on SN727). For that epoch a miner scores:
+
+**What you are paid:** the amounts below are your score. Miners share all protocol fees collected in the epoch in proportion to their scores, so you can be paid less or more than your gas.
+
+**Linked wallets are public:** so that anyone can check the rewards, the API publishes which EVM wallets belong to which hotkey.
 
 - **Gas reward:** the gas that its linked wallets spent on pool deposits and withdrawals, at 100%.
 - **Fee reward:** the protocol fee of its withdrawals times a rate from 100% to 200% (150% by default, set by the admin). Use bigger pools to earn more.
 - **Relaying:** 120% of the gas of its finalized relays, multiplied by `min(1, stake / 100 TAO)`.
 
-Protocol fees earn nothing for now. The API divides the total by the subnet's miner emission for the epoch. The rest goes to the subnet owner's UID, where Bittensor burns or recycles it. If emission is too small, every miner receives the same fraction.
+Miners share the epoch's protocol fees in proportion to these scores. The owner takes the rest of the miner emission, which Bittensor burns or recycles.
 
-The on-chain relay fee is often lower than the gas, especially for small pools. `confluxia relay` sends the transaction anyway and skips relays above `--max-gas-tao` (default 0.01). Relay rewards depend on stake and on validators setting weights, so they are not guaranteed.
+A relay counts when your operator finalizes a job that the backend assigned to it.
 
 ## Development
 

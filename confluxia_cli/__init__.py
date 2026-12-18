@@ -14,7 +14,7 @@ from .wallets import open_hotkey
 from .pools import MANAGER, POOLS, RETIRED, tao, transact
 
 
-RELAYER_COMMANDS = ("collateral", "stake", "request-exit", "exit", "redeem", "relay")
+RELAYER_COMMANDS = ("collateral", "stake", "request-exit", "exit", "redeem")
 
 
 def name(value):
@@ -44,7 +44,6 @@ def parser():
         ("request-exit", "Start the current full exit timelock"),
         ("exit", "Release unlocked alpha"),
         ("redeem", "Exchange an unlocked position for its TAO after the subnet was dissolved"),
-        ("relay", "Poll for and broadcast one miner job"),
         ("deposit", "Deposit test TAO and save a private note"),
         ("withdraw", "Prove and withdraw with a private note"),
         ("link", "Link an EVM address to a miner hotkey"),
@@ -74,11 +73,7 @@ def parser():
         if action == "redeem":
             cmd.add_argument("--min-tao", type=tao_amount(21_000_000), required=True,
                              help="Fail below this amount. `confluxia collateral` shows what can be redeemed")
-        if action == "relay":
-            cmd.add_argument("--loop", action="store_true")
-            cmd.add_argument("--max-gas-tao", type=tao_amount(1), default="0.01",
-                             help="Skip a relay if its estimated gas costs more than this (default: %(default)s)")
-        if action in ("link", "status", "relay", "enable-relayer", "disable-relayer"):
+        if action in ("link", "status", "enable-relayer", "disable-relayer"):
             cmd.add_argument("--hotkey", type=name, default=HOTKEY, help="Hotkey name (default: %(default)s, or CONFLUXIA_HOTKEY)")
         if action not in ("status", "collateral", "enable-relayer", "disable-relayer"):
             cmd.add_argument("--evm-key", type=name, help="Bittensor EVM key name (default for transactions)")
@@ -131,13 +126,13 @@ def run(args):
             raise Error("Unexpected leaderboard network.")
         def cell(value, width):
             return f"{'-' if value is None else value:>{width}}"
-        print(f"{'Rank':>4}  {'UID':>5}  {'Bittensor hotkey':<48}  {'Volume (TAO, 24h)':>17}  {'Reward (TAO)':>12}  {'Actual (TAO)':>12}")
+        print(f"{'Rank':>4}  {'UID':>5}  {'Bittensor hotkey':<48}  {'Volume (TAO, 24h)':>17}  {'Score (TAO)':>12}  {'Paid (TAO)':>12}")
         for i, row in enumerate(board["items"], 1):
             reward, actual = row.get("reward_wei"), row.get("actual_reward_wei")
             print(f"{i:>4}  {cell(row.get('uid'), 5)}  {row['hotkey']}  {tao(row['volume_wei']):>17}  "
                   f"{cell(reward and tao(reward), 12)}  {cell(actual and tao(actual), 12)}")
         if board.get("epoch_number"):
-            print(f"Reward is what the miner is owed for epoch {board['epoch_number']}. Actual is what its weight pays after the epoch budget limit.")
+            print(f"Epoch {board['epoch_number']}: miners share all protocol fees collected in it, in proportion to their scores.")
         if not board["items"]:
             print("No linked miners with volume in the past 24 hours.")
         return
