@@ -52,9 +52,10 @@ CLI 0.1.2 is required for the manager and pools deployed on 16 December 2026.
 
 ## Rewards
 
-Validators pay miners through weights, once per epoch (361 blocks on SN727). For that epoch a miner is owed:
+Validators pay miners through weights, once per epoch (360 blocks on SN727). For that epoch a miner is owed:
 
-- **Gas reward:** 150% of the gas that its linked wallets spent on pool deposits and withdrawals. The admin can set this percentage anywhere from 100% to 200%.
+- **Gas reward:** the gas that its linked wallets spent on pool deposits and withdrawals, at 100%.
+- **Fee reward:** the protocol fee of its withdrawals times a rate from 100% to 200% (150% by default, set by the admin). Use bigger pools to earn more.
 - **Relaying:** 120% of the gas of its finalized relays, multiplied by `min(1, stake / 100 TAO)`.
 
 Protocol fees earn nothing for now. The API divides the total by the subnet's miner emission for the epoch. The rest goes to the subnet owner's UID, where Bittensor burns or recycles it. If emission is too small, every miner receives the same fraction.

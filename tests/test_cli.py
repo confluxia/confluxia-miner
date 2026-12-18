@@ -28,13 +28,14 @@ class MinerTest(unittest.TestCase):
     def test_public_leaderboard(self, api, wallet):
         hotkey = "5" + "A" * 47
         api.return_value = {"chain_id": 945, "items": [
-            {"hotkey": hotkey, "volume_wei": "100000000000000000"},
+            {"hotkey": hotkey, "volume_wei": "100000000000000000", "uid": 7,
+             "reward_wei": "2000000000000000", "actual_reward_wei": "1500000000000000"},
         ]}
         with patch("builtins.print") as output:
             run(parser().parse_args(["leaderboard", "--limit", "1"]))
         api.assert_called_once_with("leaderboard?limit=1")
         wallet.assert_not_called()
-        output.assert_called_with(f"   1  {hotkey}  0.1")
+        output.assert_any_call(f"   1      7  {hotkey}                0.1         0.002        0.0015")
 
     def test_note(self):
         secret = os.urandom(62)

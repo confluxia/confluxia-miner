@@ -129,9 +129,15 @@ def run(args):
         board = api(f"leaderboard?limit={args.limit}")
         if board["chain_id"] != CHAIN:
             raise Error("Unexpected leaderboard network.")
-        print(f"{'Rank':>4}  {'Bittensor hotkey':<48}  Volume (TAO, 24h)")
+        def cell(value, width):
+            return f"{'-' if value is None else value:>{width}}"
+        print(f"{'Rank':>4}  {'UID':>5}  {'Bittensor hotkey':<48}  {'Volume (TAO, 24h)':>17}  {'Reward (TAO)':>12}  {'Actual (TAO)':>12}")
         for i, row in enumerate(board["items"], 1):
-            print(f"{i:>4}  {row['hotkey']}  {tao(row['volume_wei'])}")
+            reward, actual = row.get("reward_wei"), row.get("actual_reward_wei")
+            print(f"{i:>4}  {cell(row.get('uid'), 5)}  {row['hotkey']}  {tao(row['volume_wei']):>17}  "
+                  f"{cell(reward and tao(reward), 12)}  {cell(actual and tao(actual), 12)}")
+        if board.get("epoch_number"):
+            print(f"Reward is what the miner is owed for epoch {board['epoch_number']}. Actual is what its weight pays after the epoch budget limit.")
         if not board["items"]:
             print("No linked miners with volume in the past 24 hours.")
         return
