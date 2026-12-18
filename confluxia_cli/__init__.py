@@ -10,6 +10,7 @@ import bittensor as bt
 from eth_utils import is_address
 
 from .api import CHAIN, HOTKEY, NETUID, NETWORK, WALLET, WALLET_PATH, Error, api, authenticate
+from .wallets import open_hotkey
 from .pools import MANAGER, POOLS, tao, transact
 
 
@@ -108,7 +109,8 @@ def account_for(args):
     try:
         account = bt.evm.unlock_evm_key(key or "default", args.wallet, args.wallet_path)
     except (ValueError, FileNotFoundError) as exc:
-        raise Error("Cannot unlock the EVM key. Check --wallet, --evm-key and password.") from exc
+        raise Error(f"Cannot unlock EVM key '{key or 'default'}' of wallet '{args.wallet}' in {args.wallet_path}. "
+                    "Check the password, or pass --wallet and --evm-key. `btcli evm key list --wallet NAME` shows your keys.") from exc
     if args.command == "link" and account.address.lower() != args.evm.lower():
         raise Error("Selected EVM key does not own --evm.")
     return account
@@ -140,11 +142,7 @@ def run(args):
         transact(args, account_for(args))
         return
 
-    wallet = bt.Wallet(name=args.wallet, hotkey=args.hotkey, path=args.wallet_path)
-    try:
-        key = wallet.hotkey
-    except (ValueError, OSError, RuntimeError) as exc:
-        raise Error("Cannot open the selected hotkey. Check --wallet and --hotkey.") from exc
+    key = open_hotkey(args)
     print(f"Hotkey: {key.ss58_address}")
     if args.command == "link":
         result = authenticate(key, account_for(args))

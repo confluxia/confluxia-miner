@@ -8,6 +8,7 @@ from eth_utils import keccak, to_checksum_address
 
 from .api import CHAIN, NETUID, ORIGIN, Error, api, authenticate
 from .pools import POOLS, calldata, tao
+from .wallets import open_hotkey
 
 WITHDRAW = 'withdraw(bytes,bytes32,bytes32,address,address,uint256,uint256)'
 
@@ -39,7 +40,7 @@ def verify(job, operator, data):
 
 def execute(args, account):
     if args.command == 'relay':
-        wallet = bt.Wallet(name=args.wallet, hotkey=args.hotkey, path=args.wallet_path)
+        hotkey = open_hotkey(args)
     manager = to_checksum_address(args.manager)
     rpc = bt.evm.EvmRpc(ORIGIN + '/rpc')
     if rpc.chain_id() != CHAIN or int(rpc.call('eth_call', [
@@ -85,7 +86,7 @@ def execute(args, account):
                 print('Relaying is switched off by the admin. Waiting.', flush=True)
                 time.sleep(30)
                 continue
-            job = authenticate(wallet.hotkey, account, action='relay_poll')
+            job = authenticate(hotkey, account, action='relay_poll')
             if job:
                 signed = account.sign_message(validate(job, manager, account.address))
                 data = api('relay/accept', dict(id=job['id'], recipient=job['recipient'],

@@ -114,3 +114,17 @@ class MinerTest(unittest.TestCase):
         with self.assertRaises(Error):
             transact(args, self.account)
         self.assertEqual(tao(10**17), "0.1")
+
+
+class TestHotkeyErrors(unittest.TestCase):
+    def test_missing_hotkey_names_what_was_tried(self):
+        import argparse
+        from confluxia_cli.api import Error
+        from confluxia_cli.wallets import open_hotkey
+        with tempfile.TemporaryDirectory() as directory:
+            args = argparse.Namespace(wallet="miner", hotkey="default", wallet_path=directory)
+            with self.assertRaises(Error) as caught:
+                open_hotkey(args)
+        message = str(caught.exception)
+        for text in ("'default'", "'miner'", directory, "CONFLUXIA_WALLET", "--hotkey"):
+            self.assertIn(text, message)
