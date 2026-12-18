@@ -11,7 +11,7 @@ from eth_utils import is_address
 
 from .api import CHAIN, HOTKEY, NETUID, NETWORK, WALLET, WALLET_PATH, Error, api, authenticate
 from .wallets import open_hotkey
-from .pools import MANAGER, POOLS, tao, transact
+from .pools import MANAGER, POOLS, RETIRED, tao, transact
 
 
 RELAYER_COMMANDS = ("collateral", "stake", "request-exit", "exit", "redeem", "relay")
@@ -85,7 +85,8 @@ def parser():
         if action == "link":
             cmd.add_argument("--evm", required=True, help="Public EVM address to link")
         if action in ("deposit", "withdraw"):
-            cmd.add_argument("--pool", required=True, choices=POOLS)
+            cmd.add_argument("--pool", required=True,
+                             choices=[p for p in POOLS if action == "withdraw" or p not in RETIRED])
             cmd.add_argument("--yes", "-y", action="store_true", help="Skip confirmation")
         if action == "deposit":
             cmd.add_argument("--out", help="New private note file (default: unique .note file)")

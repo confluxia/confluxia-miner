@@ -18,6 +18,8 @@ POOLS = {
     "100": "0xbC16C380Eba8C054F37e12A37D039E6c6A1f41F1",
     "1000": "0x59F9E2C91FDB976d2019ec727E686a78B6fa2Be2",
 }
+# Retired pools take no new deposits. Notes in them can still be withdrawn.
+RETIRED = {"0.1"}
 MANAGER = "0x65EdaFF20C2d253Ff229B0d10efeD72d0b7EB1FC"
 ZERO = "0x" + "00" * 20
 

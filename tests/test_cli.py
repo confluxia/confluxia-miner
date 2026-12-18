@@ -121,17 +121,17 @@ class MinerTest(unittest.TestCase):
         rpc.wait_for_receipt.return_value = {"status": "0x1", "blockNumber": "0x65"}
         def response(method, params):
             self.assertEqual(method, "eth_call")
-            mapping = {"denomination()": 10**17, "levels()": 20, "nextIndex()": 1,
+            mapping = {"denomination()": 10**18, "levels()": 20, "nextIndex()": 1,
                        "getLastRoot()": 42, "ZERO_VALUE()": 3}
             value = {calldata(k): v for k,v in mapping.items()}.get(params[0]["data"], 0)
             return f"0x{value:064x}"
         rpc.call.side_effect = response
         helper.return_value = {"commitment": "1", "proof": "0x" + "22"*256, "nullifierHash": "2"}
-        args = parser().parse_args(["deposit","--pool","0.1","--out",str(self.note),"--yes"])
+        args = parser().parse_args(["deposit","--pool","1","--out",str(self.note),"--yes"])
         transact(args, self.account)
-        self.assertEqual(int(rpc.estimate_gas.call_args.args[0]["value"], 16), 10**17)
+        self.assertEqual(int(rpc.estimate_gas.call_args.args[0]["value"], 16), 10**18)
         self.assertTrue(self.note.exists())
-        args = parser().parse_args(["withdraw","--pool","0.1","--note",str(self.note),"--yes"])
+        args = parser().parse_args(["withdraw","--pool","1","--note",str(self.note),"--yes"])
         with patch("confluxia_cli.pools.leaves", return_value=["0x01"]):
             transact(args, self.account)
         tx = rpc.estimate_gas.call_args.args[0]
@@ -159,3 +159,11 @@ class TestHotkeyErrors(unittest.TestCase):
         message = str(caught.exception)
         for text in ("'default'", "'miner'", directory, "CONFLUXIA_WALLET", "--hotkey"):
             self.assertIn(text, message)
+
+
+class TestRetiredPool(unittest.TestCase):
+    def test_no_deposits_but_withdrawals(self):
+        with patch("sys.stderr"), self.assertRaises(SystemExit):
+            parser().parse_args(["deposit", "--pool", "0.1", "--yes"])
+        # A note in the retired pool can still be withdrawn.
+        self.assertEqual(parser().parse_args(["withdraw", "--pool", "0.1", "--yes"]).pool, "0.1")
