@@ -47,6 +47,8 @@ def parser():
         ("deposit", "Deposit test TAO and save a private note"),
         ("withdraw", "Prove and withdraw with a private note"),
         ("link", "Link an EVM address to a miner hotkey"),
+        ("enable-relayer", "Let this miner's linked addresses relay for users"),
+        ("disable-relayer", "Stop new relay assignments for this miner"),
         ("status", "Show your linked wallets and volume"),
         ("leaderboard", "Show public hotkeys ranked by 24-hour volume"),
     ):
@@ -75,9 +77,9 @@ def parser():
             cmd.add_argument("--loop", action="store_true")
             cmd.add_argument("--max-gas-tao", type=tao_amount(1), default="0.01",
                              help="Skip a relay if its estimated gas costs more than this (default: %(default)s)")
-        if action in ("link", "status", "relay"):
+        if action in ("link", "status", "relay", "enable-relayer", "disable-relayer"):
             cmd.add_argument("--hotkey", type=name, default="default")
-        if action not in ("status", "collateral"):
+        if action not in ("status", "collateral", "enable-relayer", "disable-relayer"):
             cmd.add_argument("--evm-key", type=name, help="Bittensor EVM key name (default for transactions)")
         if action == "link":
             cmd.add_argument("--evm", required=True, help="Public EVM address to link")
@@ -147,6 +149,10 @@ def run(args):
     if args.command == "link":
         result = authenticate(key, account_for(args))
         print(f"Linked {result['evm_address']} at {result['linked_at']}")
+        return
+    if args.command in ("enable-relayer", "disable-relayer"):
+        result = authenticate(key, action=args.command.replace("-", "_"))
+        print("Relaying is", "enabled" if result["relayer_enabled"] else "disabled", "for this miner.")
         return
     report = authenticate(key)
     tip = report["indexed_through"]

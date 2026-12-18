@@ -79,6 +79,12 @@ def execute(args, account):
         send(manager, calldata('exit()' if args.command == 'exit' else 'requestExit()'))
     else:
         while True:
+            if not api('relay').get('open', True):
+                if not args.loop:
+                    raise Error('Relaying is switched off by the admin.')
+                print('Relaying is switched off by the admin. Waiting.', flush=True)
+                time.sleep(30)
+                continue
             job = authenticate(wallet.hotkey, account, action='relay_poll')
             if job:
                 signed = account.sign_message(validate(job, manager, account.address))

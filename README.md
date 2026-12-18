@@ -39,6 +39,8 @@ confluxia status --wallet miner --hotkey default
 
 ## Relayer positions
 
+Miners supply liquidity by default. Relaying is a separate opt-in for the whole hotkey, and applies to every linked address. Run `confluxia enable-relayer --wallet miner --hotkey default` before `confluxia relay`, and `confluxia disable-relayer` to stop new assignments. The admin can switch relaying off for all miners from the web app's Admin page. `confluxia relay --loop` then waits and resumes by itself. Link as many EVM addresses as you like with `confluxia link`. The deposit volume of all of them counts toward the hotkey's weight.
+
 See the [relay guide](../docs/relay-testnet.md) for staking. `confluxia request-exit` starts the exit delay. Run it again if an admin shortened the delay. After the delay, leave in one of these ways. Each burns the whole position.
 
 - `confluxia exit` returns the alpha. It fails while alpha is missing, so nothing is lost by trying.
