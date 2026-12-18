@@ -71,6 +71,37 @@ class MinerTest(unittest.TestCase):
         with patch("confluxia_cli.api.api", return_value=challenge), self.assertRaises(Error):
             authenticate(wallet.hotkey, account)
 
+    def test_link_signed_in_browser(self):
+        """The EVM key is not in the keystore. The miner signs in the browser and pastes the signature."""
+        import base64
+        wallet = bt.Wallet(name="miner", hotkey="default", path=self.directory)
+        wallet.create_new_hotkey(suppress=True)
+        args = parser().parse_args(["link", "--evm", self.account.address, "--wallet-path", self.directory])
+        self.assertIsNone(account_for(args))
+        expiry = datetime.now(timezone.utc) + timedelta(seconds=280)
+        nonce = str(uuid4())
+        message = (f"Confluxia authentication v1\nAudience: {ORIGIN}\nChain ID: 945\nAction: attach_address\n"
+                   f"Hotkey: {wallet.hotkey.ss58_address}\nEVM address: {self.account.address.lower()}\n"
+                   f"Nonce: {nonce}\nExpires at: {int(expiry.timestamp())}")
+        challenge = dict(challenge_id=nonce, expires_at=expiry.isoformat(), message=message)
+        signed = self.account.sign_message(encode_defunct(text=message))
+        pasted = bytes(signed.signature).hex()  # No 0x prefix is fine.
+        with patch("confluxia_cli.api.api", side_effect=[challenge, {}]) as request, \
+                patch("builtins.input", return_value=pasted), patch("builtins.print") as output:
+            authenticate(wallet.hotkey, None, evm_address=self.account.address)
+        path, data = request.call_args.args
+        self.assertEqual(path, "miner/addresses")
+        self.assertEqual(data["evm_signature"], "0x" + pasted)
+        link = next(call.args[0] for call in output.call_args_list if "/#/sign?m=" in call.args[0])
+        encoded = link.split("?m=")[1].strip()
+        self.assertEqual(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)).decode(), message)
+        # A signature from another wallet is refused before anything is sent.
+        other = Account.create().sign_message(encode_defunct(text=message))
+        with patch("confluxia_cli.api.api", side_effect=[challenge]), \
+                patch("builtins.input", return_value=bytes(other.signature).hex()), patch("builtins.print"), \
+                self.assertRaises(Error):
+            authenticate(wallet.hotkey, None, evm_address=self.account.address)
+
     @patch("confluxia_cli.pools.api")
     def test_incomplete(self, api):
         api.return_value = [{"leafIndex": 1, "commitment": "0x" + "11" * 32}]

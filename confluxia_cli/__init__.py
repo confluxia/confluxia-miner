@@ -101,8 +101,13 @@ def account_for(args):
         if not is_address(args.evm):
             raise Error("Expected an EVM address.")
         if not key:
-            matches = [item.name for item in bt.evm.list_evm_keys(args.wallet, args.wallet_path)
-                       if item.address.lower() == args.evm.lower()]
+            try:
+                matches = [item.name for item in bt.evm.list_evm_keys(args.wallet, args.wallet_path)
+                           if item.address.lower() == args.evm.lower()]
+            except (ValueError, OSError):
+                matches = []
+            if not matches:
+                return None  # The key is elsewhere. The miner signs for it in the browser.
             if len(matches) != 1:
                 raise Error("Select the matching Bittensor EVM keystore with --evm-key NAME.")
             key = name(matches[0])
@@ -145,7 +150,8 @@ def run(args):
     key = open_hotkey(args)
     print(f"Hotkey: {key.ss58_address}")
     if args.command == "link":
-        result = authenticate(key, account_for(args))
+        account = account_for(args)
+        result = authenticate(key, account, evm_address=args.evm)
         print(f"Linked {result['evm_address']} at {result['linked_at']}")
         return
     if args.command in ("enable-relayer", "disable-relayer"):

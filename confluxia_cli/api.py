@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import re
@@ -8,6 +9,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import UUID
 
+from eth_account import Account
 from eth_account.messages import encode_defunct
 
 ORIGIN = "https://app.confluxia.io"
@@ -76,11 +78,30 @@ def api(path, body=None):
         raise Error(f"API request failed (HTTP {exc.code}).") from None
 
 
-def authenticate(key, account=None, *, action=None):
-    purpose = action or ("attach_address" if account else "list_addresses")
-    address = account.address.lower() if account else None
+def manual_evm_signature(message, address):
+    """Without the EVM key here, the miner signs in the browser with the wallet that holds it."""
+    link = f"{ORIGIN}/#/sign?m={base64.urlsafe_b64encode(message).decode().rstrip('=')}"
+    print(f"\nThe EVM key for {address} is not in this wallet. Sign the message with the wallet that holds it:")
+    print(f"  1. Open {link}")
+    print("  2. Connect that wallet, check the message, and click Sign. Nothing is sent and no gas is used.")
+    print("  3. Copy the signature it shows and paste it here. The private key never leaves your wallet.\n")
+    signature = input("EVM signature: ").strip()
+    signature = signature if signature.startswith("0x") else "0x" + signature
+    try:
+        signer = Account.recover_message(encode_defunct(primitive=message), signature=signature)
+    except Exception:
+        raise Error("That is not a valid EVM signature.") from None
+    if signer.lower() != address:
+        raise Error(f"That signature is from {signer.lower()}, not {address}. Sign with the wallet for {address}.")
+    return signature
+
+
+def authenticate(key, account=None, *, action=None, evm_address=None):
+    """Signed request for a hotkey. With an EVM account, or an EVM address to sign for by hand, it is a link request."""
+    purpose = action or ("attach_address" if account or evm_address else "list_addresses")
+    address = account.address.lower() if account else evm_address.lower() if evm_address else None
     body = {"hotkey": key.ss58_address, "purpose": purpose}
-    if account:
+    if address:
         body["evm_address"] = address
     challenge = api("auth/challenge", body)
     nonce = str(UUID(challenge["challenge_id"]))
@@ -97,9 +118,12 @@ def authenticate(key, account=None, *, action=None):
     if len(signature) != 64:
         raise Error("This backend requires an sr25519 hotkey.")
     proof = {"challenge_id": nonce, "hotkey_signature": "0x" + bytes(signature).hex()}
-    if account:
-        signed = account.sign_message(encode_defunct(primitive=message))
-        proof["evm_signature"] = "0x" + bytes(signed.signature).hex()
+    if address:
+        if account:
+            signed = account.sign_message(encode_defunct(primitive=message))
+            proof["evm_signature"] = "0x" + bytes(signed.signature).hex()
+        else:
+            proof["evm_signature"] = manual_evm_signature(message, address)
         return api("relay/poll" if action == "relay_poll" else "miner/addresses", proof)
     if action in ("enable_relayer", "disable_relayer"):
         return api("miner/relayer/" + action.split("_")[0], proof)
