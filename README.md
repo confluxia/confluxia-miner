@@ -17,7 +17,7 @@ For a prebuilt wheel, use `python -m pip install confluxia_miner-0.1.2-py3-none-
 
 ## Wallet setup
 
-By default the CLI uses wallet `miner`, hotkey `default`, and the separately encrypted EVM key `default` under `~/.bittensor/wallets`. Select other keys with `--wallet`, `--hotkey`, `--evm-key`, and `--wallet-path` as applicable. Existing miners can use their own sr25519 hotkey. No coldkey is needed by these commands.
+By default the CLI uses wallet `miner`, hotkey `default`, and the separately encrypted EVM key `default` under `~/.bittensor/wallets`. Select other keys with `--wallet`, `--hotkey`, `--evm-key`, and `--wallet-path` as applicable. To avoid repeating them, set `CONFLUXIA_WALLET` (the wallet or coldkey name), `CONFLUXIA_HOTKEY` and `CONFLUXIA_WALLET_PATH` in the environment or in `.env` in the directory where you run `confluxia`. They become the defaults of those options, and an option on the command line still wins. Use names only, never keys or paths for the names. The EVM key still defaults to `default`. Select another with `--evm-key`. Existing miners can use their own sr25519 hotkey. No coldkey is needed by these commands.
 
 Check existing EVM keys with `btcli evm key list --wallet miner`. Only if needed, create a new hotkey with `btcli wallet new-hotkey -w miner -H default` and an EVM key with `btcli evm key new --wallet miner --name default`. Back up keys securely. Fund the EVM address with **testnet** TAO for the deposit plus gas. The withdrawal signer also needs gas. See [Bittensor wallets](https://www.bittensor.com/docs/concepts/wallets) and [Bittensor EVM](https://www.bittensor.com/docs/guides/evm).
 

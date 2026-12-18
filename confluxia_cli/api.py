@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 from datetime import datetime
 from pathlib import Path
@@ -13,7 +14,7 @@ ORIGIN = "https://app.confluxia.io"
 NETWORKS = {945: "test", 964: "finney"}
 
 
-def setting(name, default, maximum):
+def raw_setting(name):
     """Read NAME from the environment, then from .env in the current directory."""
     value = os.environ.get(name, "").strip()
     if not value and Path(".env").is_file():
@@ -21,6 +22,21 @@ def setting(name, default, maximum):
             key, _, found = line.partition("=")
             if key.strip() == name:
                 value = found.split("#")[0].strip()
+    return value
+
+
+def key_name_setting(name, default):
+    """A wallet or key name from the environment or .env. Used as the default of the matching option."""
+    value = raw_setting(name)
+    if not value:
+        return default
+    if not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]*", value):
+        raise SystemExit(f"Error: {name} must be a wallet or key name, not a path.")
+    return value
+
+
+def setting(name, default, maximum):
+    value = raw_setting(name)
     if not value:
         return default
     if not value.isascii() or not value.isdigit() or not 0 < int(value) <= maximum:
@@ -33,6 +49,10 @@ NETUID = setting("CONFLUXIA_NETUID", 727, 2**16 - 1)
 if CHAIN not in NETWORKS:
     raise SystemExit("Error: CONFLUXIA_CHAIN_ID must be 945 (testnet) or 964 (mainnet).")
 NETWORK = NETWORKS[CHAIN]
+# Defaults for --wallet (the coldkey wallet name) and --hotkey. The options still override them.
+WALLET = key_name_setting("CONFLUXIA_WALLET", "miner")
+HOTKEY = key_name_setting("CONFLUXIA_HOTKEY", "default")
+WALLET_PATH = raw_setting("CONFLUXIA_WALLET_PATH") or "~/.bittensor/wallets"
 
 
 class Error(Exception):

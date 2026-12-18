@@ -9,7 +9,7 @@ from pathlib import Path
 import bittensor as bt
 from eth_utils import is_address
 
-from .api import CHAIN, NETUID, NETWORK, Error, api, authenticate
+from .api import CHAIN, HOTKEY, NETUID, NETWORK, WALLET, WALLET_PATH, Error, api, authenticate
 from .pools import MANAGER, POOLS, tao, transact
 
 
@@ -56,8 +56,8 @@ def parser():
         if action == "leaderboard":
             cmd.add_argument("--limit", type=int, default=20, help="1–100, default 20")
             continue
-        cmd.add_argument("--wallet", type=name, default="miner", help="Bittensor wallet (miner)")
-        cmd.add_argument("--wallet-path", default="~/.bittensor/wallets", help="Wallet directory")
+        cmd.add_argument("--wallet", type=name, default=WALLET, help="Bittensor wallet name (default: %(default)s, or CONFLUXIA_WALLET)")
+        cmd.add_argument("--wallet-path", default=WALLET_PATH, help="Wallet directory (default: %(default)s, or CONFLUXIA_WALLET_PATH)")
         if action in RELAYER_COMMANDS:
             cmd.add_argument("--manager", default=MANAGER, help="RelayerManager address (default: %(default)s)")
             if action == "collateral":
@@ -78,7 +78,7 @@ def parser():
             cmd.add_argument("--max-gas-tao", type=tao_amount(1), default="0.01",
                              help="Skip a relay if its estimated gas costs more than this (default: %(default)s)")
         if action in ("link", "status", "relay", "enable-relayer", "disable-relayer"):
-            cmd.add_argument("--hotkey", type=name, default="default")
+            cmd.add_argument("--hotkey", type=name, default=HOTKEY, help="Hotkey name (default: %(default)s, or CONFLUXIA_HOTKEY)")
         if action not in ("status", "collateral", "enable-relayer", "disable-relayer"):
             cmd.add_argument("--evm-key", type=name, help="Bittensor EVM key name (default for transactions)")
         if action == "link":
