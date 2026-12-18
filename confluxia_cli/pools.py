@@ -34,15 +34,27 @@ def calldata(signature, *args):
     return "0x" + (keccak(text=signature)[:4] + encode(types.split(",") if types else [], args)).hex()
 
 
+def require_node():
+    needed = "Node.js 22.13 or newer is needed for local note and proof operations."
+    try:
+        found = subprocess.run(["node", "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
+    except FileNotFoundError:
+        raise Error(f"{needed} Node.js was not found on PATH.") from None
+    match = re.match(r"v(\d+)\.(\d+)\.", found)
+    if not match or (int(match[1]), int(match[2])) < (22, 13):
+        raise Error(f"{needed} Found {found or 'an unknown version'}.")
+
+
 def helper(secret, **options):
+    require_node()
     try:
         result = subprocess.run(
             ["node", str(Path(__file__).with_name("proof.cjs"))],
             input=json.dumps(dict(secret=secret.hex(), **options)), text=True,
             capture_output=True, timeout=240, env={"PATH": os.environ["PATH"]},
         )
-    except FileNotFoundError:
-        raise Error("Install Node.js 18 or newer for local note and proof operations.") from None
+    except subprocess.TimeoutExpired:
+        raise Error("Local prover timed out. Check installed artifacts and available memory.") from None
     if result.returncode:
         raise Error("Local prover failed. Check Node.js, installed artifacts and available memory.")
     data = json.loads(result.stdout)

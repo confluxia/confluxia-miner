@@ -1,6 +1,6 @@
 # Confluxia miner
 
-Python 3.11+ CLI for the five V3 pools on Bittensor EVM testnet, chain 945. The CLI uses the Bittensor SDK's native wallet and encrypted EVM keystore. Node.js 18+ runs the bundled local proof helper. Use a supported Node LTS release. No npm install is needed to run it.
+Python 3.11+ CLI for the five V3 pools on Bittensor EVM testnet, chain 945. The CLI uses the Bittensor SDK's native wallet and encrypted EVM keystore. Node.js 22.13+ runs the bundled local proof helper; Node 24 LTS is recommended. No npm install is needed to run it.
 
 ## Install
 
