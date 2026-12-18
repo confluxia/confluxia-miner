@@ -69,7 +69,7 @@ def api(path, body=None):
         with urlopen(request, timeout=30) as response:
             return json.load(response)
     except HTTPError as exc:
-        if exc.code == 409 and path == "miner/addresses":
+        if exc.code == 409 and path in ("auth/challenge", "miner/addresses"):
             raise Error("That EVM address is already linked to another hotkey.") from None
         if exc.code == 403 and path == "auth/challenge":
             raise Error("Not allowed.") from None
