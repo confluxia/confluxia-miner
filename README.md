@@ -56,7 +56,7 @@ Validators pay miners through weights, once per epoch (360 blocks on SN727). For
 
 **What you are paid:** the amounts below are your score. Miners share all protocol fees collected in the epoch in proportion to their scores, so you can be paid less or more than your gas.
 
-**Linked wallets are public:** so that anyone can check the rewards, the API publishes which EVM wallets belong to which hotkey.
+**Validators can see your linked wallets:** to calculate rewards, the API shows validators which EVM wallets belong to which hotkey. It does not publish this to anyone else.
 
 - **Gas reward:** the gas that its linked wallets spent on pool deposits and withdrawals, at 100%.
 - **Fee reward:** the protocol fee of its withdrawals times a rate from 100% to 200% (150% by default, set by the admin). Use bigger pools to earn more.
