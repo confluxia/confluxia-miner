@@ -70,20 +70,20 @@ def write_note(path, address, secret):
     except FileExistsError:
         raise Error("Note file already exists. Choose a new --out path.") from None
     with os.fdopen(fd, "w") as f:
-        f.write(f"confluxia-v2:{CHAIN}:{address}:0x{secret.hex()}\n")
+        f.write(f"confluxia-v1:{CHAIN}:{address}:0x{secret.hex()}\n")
         f.flush()
         os.fsync(f.fileno())
     print(f"Private withdrawal note saved to {path.absolute()}. Keep it safe.", flush=True)
 
 
 def read_note(value, address):
-    if not value.lower().startswith("confluxia-v2:"):
+    if not value.lower().startswith("confluxia-v1:"):
         path = Path(value.removeprefix("@")).expanduser()
         if path.is_file():
             value = path.read_text().strip()
-    match = re.fullmatch(rf"confluxia-v2:{CHAIN}:(0x[0-9a-f]{{40}}):0x([0-9a-f]{{124}})", value.strip(), re.I)
+    match = re.fullmatch(rf"confluxia-v1:{CHAIN}:(0x[0-9a-f]{{40}}):0x([0-9a-f]{{124}})", value.strip(), re.I)
     if not match or match[1].lower() != address.lower():
-        raise Error("Expected a V3 note for this network matching --pool, or an existing note file.")
+        raise Error("Expected a v1 note for this network matching --pool, or an existing note file.")
     return bytes.fromhex(match[2])
 
 

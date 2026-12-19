@@ -78,7 +78,7 @@ def api(path, body=None):
 
 def manual_evm_signature(message, address):
     """Without the EVM key here, the miner signs in the browser with the wallet that holds it."""
-    link = f"{ORIGIN}/#/sign?m={base64.urlsafe_b64encode(message).decode().rstrip('=')}"
+    link = f"{ORIGIN}/sign?m={base64.urlsafe_b64encode(message).decode().rstrip('=')}"
     print(f"\nThe EVM key for {address} is not in this wallet. Sign the message with the wallet that holds it:")
     print(f"  1. Open {link}")
     print("  2. Connect that wallet, check the message, and click Sign. Nothing is sent and no gas is used.")

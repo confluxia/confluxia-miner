@@ -93,7 +93,7 @@ class MinerTest(unittest.TestCase):
         path, data = request.call_args.args
         self.assertEqual(path, "miner/addresses")
         self.assertEqual(data["evm_signature"], "0x" + pasted)
-        link = next(call.args[0] for call in output.call_args_list if "/#/sign?m=" in call.args[0])
+        link = next(call.args[0] for call in output.call_args_list if "/sign?m=" in call.args[0])
         encoded = link.split("?m=")[1].strip()
         self.assertEqual(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)).decode(), message)
         # A signature from another wallet is refused before anything is sent.
