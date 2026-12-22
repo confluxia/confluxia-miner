@@ -40,9 +40,9 @@ confluxia status --wallet miner --hotkey default
 
 ## Relayer positions
 
-Miners earn traffic rewards by default. Relaying is a separate opt-in for the whole hotkey: run `confluxia enable-relayer`, stake, then run the [relayer](../relayer/README.md). Miners are only assigned withdrawals while the admin has relaying in public mode. `confluxia disable-relayer` stops new assignments. Link as many EVM addresses as you like with `confluxia link`. The gas and fees of all of them count toward the hotkey's weight.
+Miners earn traffic rewards by default. Relaying is a separate opt-in for the whole hotkey: run `confluxia enable-relayer`, stake, then run the [relayer](../../apps/relayer/README.md). Miners are only assigned withdrawals while the admin has relaying in public mode. `confluxia disable-relayer` stops new assignments. Link as many EVM addresses as you like with `confluxia link`. The gas and fees of all of them count toward the hotkey's weight.
 
-See the [relay guide](../docs/relay-testnet.md) for staking. `confluxia request-exit` starts the exit delay. Run it again if an admin shortened the delay. After the delay, leave in one of these ways. Each burns the whole position.
+See the [relay guide](../../docs/relay-testnet.md) for staking. `confluxia request-exit` starts the exit delay. Run it again if an admin shortened the delay. After the delay, leave in one of these ways. Each burns the whole position.
 
 - `confluxia exit` returns the alpha. It fails while alpha is missing, so nothing is lost by trying.
 - `confluxia redeem --min-tao AMOUNT` pays the position's TAO after the subnet was dissolved. `confluxia collateral --evm 0xYOUR_ADDRESS` shows the amount.
@@ -70,7 +70,7 @@ A relay counts when your operator finalizes a job that the backend assigned to i
 
 Run `python -m unittest discover -s tests -v` for the offline tests. `PYTHONPATH=. python tests/verify_proof.py` builds an artificial tree and checks a synthetic proof with a read-only testnet verifier call. No transaction is submitted.
 
-To regenerate the packaged proof helper, install the sibling frontend's locked dependencies with Yarn 4 and its supported Node version, then run `node build-prover.mjs ../frontend` here. The script checks the frontend's ceremony manifest and reuses the patched snarkjs and websnark libraries. Rebuild the wheel with `python -m pip wheel --no-deps . -w dist`.
+To regenerate the packaged proof helper, install the sibling frontend's locked dependencies with Yarn 4 and its supported Node version, then run `node build-prover.mjs ../../apps/frontend` here. The script checks the frontend's ceremony manifest and reuses the patched snarkjs and websnark libraries. Rebuild the wheel with `python -m pip wheel --no-deps . -w dist`.
 
 ## Network settings
 

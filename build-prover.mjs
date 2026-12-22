@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { readFileSync, copyFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
-const front = resolve(process.argv[2] || '../frontend')
+const front = resolve(process.argv[2] || '../../apps/frontend')
 const out = resolve('confluxia_cli')
 const require = createRequire(front + '/package.json')
 const { rolldown } = await import(require.resolve('rolldown'))
