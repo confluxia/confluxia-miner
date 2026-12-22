@@ -9,7 +9,7 @@ from bittensor import evm
 from eth_abi import encode
 from eth_utils import keccak, to_checksum_address
 
-from .api import CHAIN, NETWORK, ORIGIN, Error, api
+from .api import CHAIN, NETWORK, RPC_URL, Error, api
 
 POOLS = {
     "0.1": "0xA633249B25c1900f6bbD8A3226De97D5E87C3f9C",
@@ -105,7 +105,7 @@ def leaves(address, count):
 
 
 def transact(args, account):
-    rpc = evm.EvmRpc(ORIGIN + "/rpc")
+    rpc = evm.EvmRpc(RPC_URL)
     if rpc.chain_id() != CHAIN:
         raise Error(f"Unexpected network. Expected Bittensor chain {CHAIN}.")
     address = POOLS[args.pool]

@@ -2,13 +2,13 @@
 import bittensor as bt
 from eth_utils import to_checksum_address
 
-from .api import CHAIN, NETUID, ORIGIN, Error
+from .api import CHAIN, NETUID, RPC_URL, Error
 from .pools import calldata, tao
 
 
 def execute(args, account):
     manager = to_checksum_address(args.manager)
-    rpc = bt.evm.EvmRpc(ORIGIN + '/rpc')
+    rpc = bt.evm.EvmRpc(RPC_URL)
     if rpc.chain_id() != CHAIN or int(rpc.call('eth_call', [
             {'to': manager, 'data': calldata('NETUID()')}, 'latest']), 16) != NETUID:
         raise Error('Wrong chain or manager subnet.')

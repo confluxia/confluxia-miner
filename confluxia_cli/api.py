@@ -12,7 +12,6 @@ from uuid import UUID
 from eth_account import Account
 from eth_account.messages import encode_defunct
 
-ORIGIN = "https://app.confluxia.io"
 NETWORKS = {945: "test", 964: "finney"}
 
 
@@ -55,6 +54,19 @@ NETWORK = NETWORKS[CHAIN]
 WALLET = key_name_setting("CONFLUXIA_WALLET", "miner")
 HOTKEY = key_name_setting("CONFLUXIA_HOTKEY", "default")
 WALLET_PATH = raw_setting("CONFLUXIA_WALLET_PATH") or "~/.bittensor/wallets"
+
+
+def url_setting(name, default):
+    """An http(s) base URL from NAME, without a trailing slash."""
+    value = raw_setting(name).rstrip("/") or default
+    if not re.fullmatch(r"https?://[^\s/?#]+(/[^\s?#]*)?", value):
+        raise SystemExit(f"Error: {name} must be an http:// or https:// URL.")
+    return value
+
+
+# The backend, which is also the audience of signed messages, and the EVM RPC node.
+ORIGIN = url_setting("CONFLUXIA_API_URL", "https://app.confluxia.io")
+RPC_URL = url_setting("CONFLUXIA_RPC_URL", ORIGIN + "/rpc")
 
 
 class Error(Exception):
