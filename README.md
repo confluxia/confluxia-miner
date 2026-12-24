@@ -40,7 +40,7 @@ confluxia status --wallet miner --hotkey default
 
 ## Rewards
 
-Validators pay miners through weights, once per epoch (360 blocks on SN727). See [docs/rewards.md](../../docs/rewards.md) for the full rules.
+Validators pay miners through weights, once per epoch (360 blocks on SN727). See [docs/rewards.md](https://github.com/confluxia/confluxia-mono/blob/main/docs/rewards.md) for the full rules.
 
 For each epoch your hotkey gets a score, added up over all wallets you linked:
 
@@ -56,9 +56,9 @@ You see your score for the epoch in progress and for the last finished epoch on 
 
 ## Relayer positions
 
-Miners earn traffic rewards without any extra step. Relaying is a separate opt-in for the whole hotkey: run `confluxia enable-relayer`, stake, then run the [relayer](../../apps/relayer/README.md). Miners are only assigned withdrawals while the admin has relaying in public mode. `confluxia disable-relayer` stops new assignments.
+Miners earn traffic rewards without any extra step. Relaying is a separate opt-in for the whole hotkey: run `confluxia enable-relayer`, stake, then run the [relayer](https://github.com/confluxia/confluxia-relayer/blob/main/README.md). Miners are only assigned withdrawals while the admin has relaying in public mode. `confluxia disable-relayer` stops new assignments.
 
-See the [relay guide](../../docs/relay-testnet.md) for staking. `confluxia collateral --evm 0xYOUR_ADDRESS` shows prices, stake and capacity. `confluxia request-exit` starts the exit delay. Run it again if an admin shortened the delay. After the delay, leave in one of these ways. Each one burns the whole position.
+See the [relay guide](https://github.com/confluxia/confluxia-mono/blob/main/docs/relay-testnet.md) for staking. `confluxia collateral --evm 0xYOUR_ADDRESS` shows prices, stake and capacity. `confluxia request-exit` starts the exit delay. Run it again if an admin shortened the delay. After the delay, leave in one of these ways. Each one burns the whole position.
 
 - `confluxia exit` returns the alpha. It fails while alpha is missing, so nothing is lost by trying.
 - `confluxia redeem --min-tao AMOUNT` pays the position's TAO after the subnet was dissolved. `confluxia collateral` shows the amount.
